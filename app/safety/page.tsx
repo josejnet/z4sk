@@ -1,7 +1,7 @@
-import type { Metadata } from "next";
+import { publicMetadata } from "../lib/public-seo";
 import { LegalPage } from "../components/LegalPage";
 
-export const metadata: Metadata = { title:"Safety Center · Z4SK", description:"Consent, link security, reporting and emergency guidance for Z4SK." };
+export const generateMetadata = () => publicMetadata("/safety");
 
 export default function SafetyPage() { return <LegalPage kind="safety">
   <div className="safety-grid"><article><b>01</b><h2>Pause</h2><p>You never owe anyone an answer. Closing the page sends nothing.</p></article><article><b>02</b><h2>Check</h2><p>Confirm the sender and the exact Z4SK domain before typing.</p></article><article><b>03</b><h2>Report</h2><p>Use “Report invitation” without submitting written answers.</p></article></div>

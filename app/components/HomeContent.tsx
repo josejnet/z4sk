@@ -5,6 +5,7 @@ import { type Locale, useLanguage } from "../lib/i18n";
 import { Builder } from "./Builder";
 import { TopNav } from "./Brand";
 import { Tour } from "./Tour";
+import { guideLabels, localizedPath } from "../lib/public-routes";
 
 const paletteOptions = [
   { slug: "original", color: "#ff5a1f", name: "Original · Orange" },
@@ -181,10 +182,11 @@ export function HomeContent() {
         <footer className="home-footer">
           <span>Z4SK</span><p>{t("tagline")}</p>
           <nav className="footer-links" aria-label={footerCopy[locale].legal}>
-            <a href={`/privacy?lang=${locale}`} target="_top">{footerCopy[locale].privacy}</a>
-            <a href={`/terms?lang=${locale}`} target="_top">{footerCopy[locale].terms}</a>
-            <a href={`/safety?lang=${locale}`} target="_top">{footerCopy[locale].safety}</a>
-            <a href="/audit" target="_top">{footerCopy[locale].audit}</a>
+            <a href={localizedPath("/privacy", locale)} target="_top">{footerCopy[locale].privacy}</a>
+            <a href={localizedPath("/terms", locale)} target="_top">{footerCopy[locale].terms}</a>
+            <a href={localizedPath("/safety", locale)} target="_top">{footerCopy[locale].safety}</a>
+            <a href="/audit" hrefLang="en-US" target="_top">{footerCopy[locale].audit}</a>
+            {locale !== "machine" && <a href={localizedPath("/guides", locale)} target="_top">{guideLabels[locale]}</a>}
             <a href="https://github.com/josejnet/z4sk" target="_blank" rel="noopener noreferrer">{footerCopy[locale].source} ↗</a>
             <button className="footer-tour" type="button" onClick={() => setTourOpenRequest((value) => value + 1)}>{footerCopy[locale].tour}</button>
           </nav>

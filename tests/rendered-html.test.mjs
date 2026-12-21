@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { access, readFile, stat } from "node:fs/promises";
+import { get as httpGet } from "node:http";
 import { fileURLToPath } from "node:url";
 import test, { after, before } from "node:test";
 
@@ -49,7 +50,7 @@ test("server-renders the English-first Z4SK product", async () => {
   assert.match(response.headers.get("permissions-policy") ?? "", /camera=\(self\)/);
   const html = await response.text();
   assert.match(html, /<script[^>]+nonce=/);
-  assert.match(html, /Z4SK — Ask\. Answer\. Dare\./i);
+  assert.match(html, /<title>Create a private questionnaire for WhatsApp · Z4SK<\/title>/);
   assert.match(html, /Some questions are/);
   assert.match(html, /Private answers/);
   assert.match(html, /hero-start/);
@@ -62,6 +63,83 @@ test("server-renders the English-first Z4SK product", async () => {
   assert.match(html, /value="zh"/);
   assert.match(html, /value="hi"/);
   assert.doesNotMatch(html, /codex-preview|Your site is taking shape|react-loading-skeleton/i);
+});
+
+test("publishes reciprocal search metadata and HTML for every indexable translation", async () => {
+  const origin = "https://z4sk.xyz";
+  const sitemap = await render("/sitemap.xml");
+  assert.equal(sitemap.status, 200);
+  const xml = await sitemap.text();
+  const urls = Array.from(xml.matchAll(/<loc>(.*?)<\/loc>/g), (match) => ({ canonical: match[1], url: new URL(match[1]) }));
+  assert.equal(urls.length, 73);
+  assert.equal(new Set(urls.map(({ canonical }) => canonical)).size, urls.length);
+  assert.doesNotMatch(xml, /\/founder|\/promo|\?lang=|\/api\//);
+  const records = new Map();
+  for (let index = 0; index < urls.length; index += 8) {
+    await Promise.all(urls.slice(index, index + 8).map(async ({ canonical, url }) => {
+      assert.equal(url.origin, origin);
+      const response = await render(url.pathname);
+      assert.equal(response.status, 200, url.pathname);
+      const html = await response.text();
+      const head = html.split("</head>")[0];
+      assert.ok(head.includes(`<link rel="canonical" href="${canonical}"/>`), url.pathname);
+      assert.ok(head.includes(`property="og:url" content="${canonical}"`), url.pathname);
+      assert.match(head, /property="og:image" content="https:\/\/z4sk.xyz\/og.jpg"/);
+      assert.match(head, /property="og:image:alt" content="[^"]+"/);
+      assert.match(head, /<title>[^<]+ · Z4SK<\/title>/);
+      assert.match(head, /<meta name="description" content="[^"]+"/);
+      assert.match(html, /<h1(?:\s[^>]*)?>/);
+      assert.match(html, /"@context":"https:\/\/schema.org"/);
+      const lang = /<html lang="([^"]+)"/.exec(html)?.[1];
+      const links = Array.from(head.matchAll(/<link rel="alternate" hrefLang="([^"]+)" href="([^"]+)"/gi), ([, language, href]) => [language, href]);
+      assert.ok(links.some(([language, href]) => language === lang && href === canonical), url.pathname);
+      assert.ok(links.some(([language]) => language === "x-default"), url.pathname);
+      records.set(canonical, { lang, links, html });
+    }));
+  }
+  for (const [url, page] of records) {
+    for (const [, alternate] of page.links) {
+      assert.ok(records.get(alternate)?.links.some(([lang, href]) => lang === page.lang && href === url), `${url} ↔ ${alternate}`);
+    }
+  }
+  assert.match(records.get(`${origin}/es`).html, /Hay preguntas demasiado atrevidas/);
+  assert.match(records.get(`${origin}/fr`).html, /Certaines questions sont trop osées/);
+  assert.match(records.get(`${origin}/es/guides`).html, /href="\/es\/guides\/private-whatsapp-questionnaire"/);
+  assert.match(records.get(`${origin}/es/guides/private-whatsapp-questionnaire`).html, /¿Qué te apetece más: unas tapas/);
+  assert.match(records.get(`${origin}/ja/guides/private-whatsapp-questionnaire`).html, /週末の予定を決めるための質問例/);
+});
+
+test("normalizes legacy language URLs and keeps utility and SEO data out of search", async () => {
+  const local = `http://localhost:${port}`;
+  for (const [path, destination] of [["/privacy?lang=es&utm_source=example", "/es/privacy?utm_source=example"], ["/en/safety", "/safety"], ["/?lang=fr", "/fr"]]) {
+    const response = await fetch(local + path, { redirect: "manual" });
+    assert.equal(response.status, 308);
+    const url = new URL(response.headers.get("location"), local);
+    assert.equal(url.pathname + url.search, destination);
+  }
+  for (const host of ["www.z4sk.xyz", "z4sk.vercel.app"]) {
+    const response = await new Promise((resolve, reject) => {
+      httpGet(`${local}/privacy?lang=es&utm_source=example`, { headers: { host } }, (incoming) => {
+        incoming.resume();
+        resolve(incoming);
+      }).on("error", reject);
+    });
+    assert.equal(response.statusCode, 308);
+    assert.equal(response.headers.location, "https://z4sk.xyz/es/privacy?utm_source=example");
+  }
+  assert.equal((await render("/es/invalid-seo-url")).status, 404);
+  assert.equal((await render("/fr/audit")).status, 404);
+  for (const path of ["/founder", "/?lang=machine"]) {
+    const response = await render(path);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("x-robots-tag") ?? "", /noindex/);
+  }
+  for (const path of ["/api/founder/seo", "/api/cron/indexnow"]) {
+    const response = await fetch(local + path);
+    assert.equal(response.status, 401);
+    assert.match(response.headers.get("cache-control") ?? "", /no-store/);
+    assert.match(response.headers.get("x-robots-tag") ?? "", /noindex/);
+  }
 });
 
 test("hardens the undocumented API root", async () => {
@@ -262,7 +340,7 @@ test("ships privacy, defensibility and PWA assets", async () => {
   assert.doesNotMatch(dashboardClient, /matchQuestion|matchInterest|doubleBlind|creatorInterest|dashboard-match/);
   assert.match(dashboardClient, /history\.replaceState\(\{\}, "", `\/p\/\$\{id\}`\)/);
   assert.match(dashboardClient, /setPrivateKey\(""\)/);
-  assert.match(brand, /<a className="brand" href="\/" target="_top" aria-label=\{navCopy\[locale\]\.home\}>/);
+  assert.match(brand, /<a className="brand" href=\{localizedPath\("\/", locale\)\} target="_top"/);
   assert.doesNotMatch(brand, /<Link className="brand"/);
   assert.ok((home.match(/target="_top"/g)?.length || 0) >= 4);
   assert.match(shareInvitation, /https:\/\/wa\.me/);
@@ -308,9 +386,7 @@ test("ships privacy, defensibility and PWA assets", async () => {
   assert.match(shareCss, /\.share-webmail\{display:none\}/);
   assert.match(home, /role="dialog"/);
   assert.match(home, /builderOpen/);
-  assert.match(home, /privacy\?lang=\$\{locale\}/);
-  assert.match(home, /terms\?lang=\$\{locale\}/);
-  assert.match(home, /safety\?lang=\$\{locale\}/);
+  for (const page of ["privacy", "terms", "safety"]) assert.ok(home.includes(`localizedPath("/${page}", locale)`));
   assert.match(home, /href="\/audit"/);
   assert.ok(home.includes("github.com/josejnet/z4sk"));
   assert.match(privacyProofUi, /target="_blank"/);
@@ -492,12 +568,10 @@ test("publishes plain-language privacy, audit and safety pages", async () => {
   assert.equal(safety.status, 200); assert.match(await safety.text(), /Protect access/);
   assert.equal(terms.status, 200); assert.match(await terms.text(), /Payments are disabled/);
   assert.doesNotMatch(legalPage, /next\/link|<Link/);
-  assert.match(legalPage, /privacy\?lang=\$\{locale\}/);
-  assert.match(legalPage, /terms\?lang=\$\{locale\}/);
-  assert.match(legalPage, /safety\?lang=\$\{locale\}/);
+  for (const page of ["privacy", "terms", "safety"]) assert.ok(legalPage.includes(`localizedPath("/${page}", locale)`));
   assert.match(legalPage, /DATE_LOCALES/);
   assert.match(legalPage, /Intl\.DateTimeFormat/);
-  assert.match(legalPage, /document\.title=/);
+  assert.doesNotMatch(legalPage, /document\.title=/);
   assert.match(legalPage, /JSON · \{doc\.eyebrow\}/);
 });
 

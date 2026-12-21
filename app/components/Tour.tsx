@@ -156,7 +156,7 @@ export function Tour({ openRequest = 0, locale: pageLocale }: { openRequest?: nu
             </div>
           </div>
           <div className="tour-art-wrap">
-            <Image key={TOUR_IMAGES[step]} src={TOUR_IMAGES[step]} alt="Dos personas adultas compartiendo preguntas atrevidas por el móvil" className="tour-art" fill sizes="(max-width: 700px) 100vw, 50vw" priority={step === 0} loading="eager" unoptimized fetchPriority={step === 0 ? "high" : "auto"} />
+            <Image key={TOUR_IMAGES[step]} src={TOUR_IMAGES[step]} alt="" className="tour-art" fill sizes="(max-width: 700px) 100vw, 50vw" loading="eager" unoptimized fetchPriority={step === 0 ? "high" : "auto"} />
             <span className="tour-art-note">{step === 0 ? "ASK · ANSWER · DARE" : current.eyebrow}</span>
           </div>
         </div>

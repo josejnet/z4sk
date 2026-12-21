@@ -1,0 +1,21 @@
+.founder > [hidden] { display: none; }
+.founder-seo { margin-inline: clamp(1rem, 5vw, 4.375rem); }
+.seo-panel,
+.seo-provider {
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid currentColor;
+  border-radius: 0.75rem;
+  margin-block: 1rem;
+}
+.seo-panel h2, .seo-panel h3 { margin-block: 0.75rem 0.5rem; }
+.seo-panel section + section { margin-block-start: 1rem; }
+.seo-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem; margin-block: 1.25rem; }
+.seo-filters label { display: grid; gap: 0.25rem; }
+.seo-filters select, .seo-filters button { min-height: 2.75rem; padding-inline: 0.6rem; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 0.35rem; }
+.seo-filters option { color: #141414; background: #fff; }
+.seo-table { overflow-x: auto; }
+.seo-table table { width: 100%; border-collapse: collapse; }
+.seo-table td, .seo-table th { padding: 0.5rem; text-align: start; border-bottom: 1px solid currentColor; }
+.seo-table tbody th { overflow-wrap: anywhere; min-width: 10rem; }
+.seo-table td { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.seo-notes { margin-block: 1rem; padding-inline-start: 1.25rem; list-style: disc; }

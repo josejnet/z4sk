@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { parse, type DefaultTreeAdapterTypes } from "parse5";
 import { getDatabase } from "../../db/runtime";
 import { availableLocales, publicPaths, publicUrl } from "./public-routes";
 import { site } from "./site";
@@ -11,6 +12,28 @@ export function indexNowKey() {
   return process.env.VERCEL_ENV === "production" && /^[a-zA-Z0-9-]{8,128}$/.test(key) ? key : "";
 }
 
+function contentFingerprint(html: string) {
+  const pieces: string[] = [];
+  let hasMain = false;
+  function collect(node: DefaultTreeAdapterTypes.Node, inContent = false) {
+    if ("tagName" in node) {
+      if (["script", "style", "noscript", "template"].includes(node.tagName)) return;
+      const attribute = (name: string) => node.attrs.find((item) => item.name === name)?.value ?? "";
+      if (attribute("class").split(/\s+/).includes("audit-commit")) return;
+      if (node.tagName === "meta" && attribute("name") === "description") pieces.push(attribute("content"));
+      if (inContent && node.tagName === "a") pieces.push(attribute("href"));
+      if (inContent && node.tagName === "img") pieces.push(attribute("src"), attribute("alt"));
+      if (node.tagName === "main") hasMain = true;
+      inContent ||= node.tagName === "main" || node.tagName === "title";
+    }
+    if (inContent && "value" in node) pieces.push(node.value);
+    if ("childNodes" in node) for (const child of node.childNodes) collect(child, inContent);
+  }
+  collect(parse(html));
+  if (!hasMain) return null;
+  return createHash("sha256").update(pieces.join(" ").replace(/\s+/g, " ").trim()).digest("hex");
+}
+
 async function observe(url: string) {
   const observedAt = new Date().toISOString();
   const response = await fetch(url, {
@@ -18,14 +41,8 @@ async function observe(url: string) {
     headers: { "user-agent": "Z4SK content monitor", accept: "text/html" },
   });
   if (!response.ok || response.headers.get("x-robots-tag")?.includes("noindex")) return false;
-  const html = await response.text();
-  const main = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)?.[1];
-  if (!main) return false;
-  const metadata = html.match(/<title>[^<]*<\/title>|<meta name="description"[^>]*>/gi) ?? [];
-  const content = main.replace(/<p class="audit-commit">[\s\S]*?<\/p>/gi, "")
-    .replace(/<(script|style|noscript)\b[^>]*>[\s\S]*?<\/\1>/gi, "")
-    .replace(/<!--[\s\S]*?-->/g, "").replace(/<(?!\/?(?:a|img)\b)[^>]+>/gi, " ").replace(/\s+/g, " ").trim();
-  const fingerprint = createHash("sha256").update([...metadata, content].join("\n")).digest("hex");
+  const fingerprint = contentFingerprint(await response.text());
+  if (!fingerprint) return false;
   await getDatabase().prepare(`
     INSERT INTO seo_indexnow_queue (url, fingerprint, observed_at) VALUES (?, ?, ?)
     ON CONFLICT (url) DO UPDATE SET

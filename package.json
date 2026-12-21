@@ -17,8 +17,8 @@
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next"
   },
   "dependencies": {
-    "@neondatabase/serverless": "^1.1.0",
-    "@scure/bip39": "^2.4.0",
+    "@neondatabase/serverless": "^1.2.2",
+    "@scure/bip39": "^2.5.0",
     "jspdf": "^4.2.1",
     "jsqr": "^1.4.0",
     "next": "^16.5.3",

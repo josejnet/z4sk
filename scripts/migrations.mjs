@@ -131,6 +131,37 @@ const migrations = [
       `REVOKE ALL ON affiliate_cards FROM PUBLIC`,
     ],
   },
+  {
+    id: "2026-12-21-seo-indexnow-queue",
+    statements: [
+      `CREATE TABLE IF NOT EXISTS seo_indexnow_queue (
+        url TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, observed_at TIMESTAMPTZ NOT NULL,
+        state TEXT NOT NULL DEFAULT 'pending' CHECK (state IN ('pending', 'sent', 'failed')),
+        attempts INTEGER NOT NULL DEFAULT 0, next_attempt_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        last_result_at TIMESTAMPTZ, last_http_status INTEGER, lease TEXT
+      )`,
+      `CREATE INDEX IF NOT EXISTS idx_seo_indexnow_due ON seo_indexnow_queue(next_attempt_at) WHERE state = 'pending'`,
+      `REVOKE ALL ON seo_indexnow_queue FROM PUBLIC`,
+      `DO $$
+        DECLARE runtime_role name;
+        BEGIN
+          FOR runtime_role IN
+            SELECT role.rolname
+            FROM pg_class AS source
+            CROSS JOIN LATERAL aclexplode(source.relacl) AS grant_item
+            JOIN pg_roles AS role ON role.oid = grant_item.grantee
+            WHERE source.oid = 'public.rate_limits'::regclass
+              AND role.oid <> source.relowner
+              AND grant_item.privilege_type IN ('SELECT', 'INSERT', 'UPDATE')
+            GROUP BY role.rolname
+            HAVING count(DISTINCT grant_item.privilege_type) = 3
+          LOOP
+            EXECUTE format('GRANT SELECT, INSERT, UPDATE ON public.seo_indexnow_queue TO %I', runtime_role);
+          END LOOP;
+        END
+      $$`,
+    ],
+  },
 ];
 
 export async function runMigrations(databaseUrl) {

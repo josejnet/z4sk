@@ -1,0 +1,136 @@
+import type { Metadata } from "next";
+import { headers } from "next/headers";
+import { LEGAL_COPY } from "./legal-copy";
+import { alternateUrls, availableLocales, isPublicLocale, languageTag, publicUrl, type PublicLocale, type PublicPath } from "./public-routes";
+import { site } from "./site";
+
+const homeCopy: Record<PublicLocale, [string, string]> = {
+  en: ["Create a private questionnaire for WhatsApp", "Write your own questions, share a link on WhatsApp and read the answers in your private dashboard. No account is needed."],
+  es: ["Crea un cuestionario privado para WhatsApp", "Escribe tus preguntas, comparte un enlace por WhatsApp y lee las respuestas en tu panel privado. No hace falta registrarse."],
+  it: ["Crea un questionario privato per WhatsApp", "Scrivi le tue domande, condividi il link su WhatsApp e leggi le risposte nel tuo pannello privato. Non serve un account."],
+  fr: ["Créez un questionnaire privé pour WhatsApp", "Rédigez vos questions, partagez un lien sur WhatsApp et lisez les réponses dans votre espace privé, sans compte."],
+  de: ["Privaten Fragebogen für WhatsApp erstellen", "Schreibe eigene Fragen, teile den Link über WhatsApp und lies die Antworten in deinem privaten Bereich. Ohne Konto."],
+  nl: ["Maak een privévragenlijst voor WhatsApp", "Schrijf je vragen, deel een link via WhatsApp en lees de antwoorden in je privéomgeving. Een account is niet nodig."],
+  eo: ["Kreu privatan demandaron por WhatsApp", "Verku viajn demandojn, dividu ligilon per WhatsApp kaj legu respondojn en via privata panelo. Konto ne necesas."],
+  pt: ["Crie um questionário privado para WhatsApp", "Escreva as suas perguntas, partilhe o link pelo WhatsApp e leia as respostas no seu painel privado, sem criar conta."],
+  zh: ["创建可通过 WhatsApp 分享的私密问卷", "编写自己的问题，通过 WhatsApp 分享链接，并在私密面板查看回答。无需注册。"],
+  hi: ["WhatsApp के लिए निजी प्रश्नावली बनाएँ", "अपने सवाल लिखें, WhatsApp पर लिंक भेजें और निजी डैशबोर्ड में जवाब पढ़ें। खाते की ज़रूरत नहीं है।"],
+  ja: ["WhatsAppで共有できる非公開の質問票を作成", "質問を書き、WhatsAppでリンクを送り、回答を非公開のダッシュボードで読みましょう。登録は不要です。"],
+  tr: ["WhatsApp için özel soru formu oluştur", "Kendi sorularını yaz, bağlantıyı WhatsApp üzerinden paylaş ve yanıtları özel panelinde oku. Hesap gerekmez."],
+};
+
+const logoText: Record<PublicLocale, string> = {
+  en: "Z4SK logo", es: "Logotipo de Z4SK", it: "Logo di Z4SK", fr: "Logo de Z4SK",
+  de: "Z4SK-Logo", nl: "Z4SK-logo", eo: "Emblemo de Z4SK", pt: "Logótipo da Z4SK",
+  zh: "Z4SK 标志", hi: "Z4SK का लोगो", ja: "Z4SKのロゴ", tr: "Z4SK logosu",
+};
+
+const english: Partial<Record<PublicPath, [string, string]>> = {
+  "/privacy": ["Privacy, end-to-end encryption & live proof", "How Z4SK encrypts invitations and responses, what metadata remains visible, and where to find live privacy evidence."],
+  "/terms": ["Terms of use", "Rules for creating and answering Z4SK invitations."],
+  "/safety": ["Safety centre", "Consent, link safety and reporting for people who create or answer Z4SK invitations."],
+  "/audit": ["Security audit & source code", "Inspect Z4SK’s public source code, privacy model, limits and live privacy checks."],
+};
+
+const guideCopy = {
+  en: {
+    index: ["Guides to private questionnaires", "Learn to make and share a private questionnaire on WhatsApp without an account."],
+    detail: ["How to make a private questionnaire for WhatsApp", "Create a link, share it with one person and collect answers privately. Includes questions for a weekend plan."],
+  },
+  es: {
+    index: ["Guías de cuestionarios privados", "Aprende a crear y compartir un cuestionario privado por WhatsApp sin registrarte."],
+    detail: ["Cómo hacer un cuestionario privado para WhatsApp", "Crea un enlace, compártelo con una persona y recibe las respuestas en privado. Incluye preguntas para organizar un fin de semana."],
+  },
+  it: {
+    index: ["Guide ai questionari privati", "Impara a creare e condividere un questionario privato su WhatsApp senza registrarti."],
+    detail: ["Come creare un questionario privato per WhatsApp", "Condividi un link con una persona e leggi le risposte in privato. Trovi anche domande per organizzare il fine settimana."],
+  },
+  fr: {
+    index: ["Guides des questionnaires privés", "Apprenez à créer et à partager un questionnaire privé sur WhatsApp sans compte."],
+    detail: ["Comment créer un questionnaire privé pour WhatsApp", "Partagez un lien avec une personne et lisez ses réponses en privé. Retrouvez des exemples de questions pour organiser le week-end."],
+  },
+  de: {
+    index: ["Anleitungen für private Fragebögen", "Erstelle einen privaten Fragebogen und teile ihn ohne Konto über WhatsApp."],
+    detail: ["So erstellst du einen privaten Fragebogen für WhatsApp", "Sende einer Person einen Link und lies ihre Antworten privat. Mit Beispielfragen für eure Wochenendplanung."],
+  },
+  nl: {
+    index: ["Handleidingen voor privévragenlijsten", "Leer hoe je zonder account een privévragenlijst maakt en deelt via WhatsApp."],
+    detail: ["Zo maak je een privévragenlijst voor WhatsApp", "Deel een link met één persoon en lees de antwoorden privé. Met voorbeeldvragen om het weekend te plannen."],
+  },
+  eo: {
+    index: ["Gvidiloj pri privataj demandaroj", "Lernu krei kaj dividi privatan demandaron per WhatsApp sen konto."],
+    detail: ["Kiel krei privatan demandaron por WhatsApp", "Sendu ligilon al unu persono kaj legu la respondojn private. Kun ekzemplaj demandoj por plani la semajnfinon."],
+  },
+  pt: {
+    index: ["Guias de questionários privados", "Saiba como criar e partilhar um questionário privado pelo WhatsApp sem criar conta."],
+    detail: ["Como criar um questionário privado para WhatsApp", "Partilhe uma ligação com uma pessoa e leia as respostas em privado. Inclui perguntas para planear o fim de semana."],
+  },
+  zh: {
+    index: ["私密问卷使用指南", "了解如何在无需注册的情况下创建私密问卷并通过 WhatsApp 分享。"],
+    detail: ["如何制作可通过 WhatsApp 分享的私密问卷", "把链接发给一位朋友，在私密面板查看回答。附有安排周末活动的示例问题。"],
+  },
+  hi: {
+    index: ["निजी प्रश्नावली की मार्गदर्शिकाएँ", "बिना खाता बनाए निजी प्रश्नावली बनाना और WhatsApp पर साझा करना सीखें।"],
+    detail: ["WhatsApp के लिए निजी प्रश्नावली कैसे बनाएँ", "किसी एक व्यक्ति को लिंक भेजें और उसके जवाब निजी तौर पर पढ़ें। सप्ताहांत की योजना के लिए उदाहरण भी देखें।"],
+  },
+  ja: {
+    index: ["非公開の質問票ガイド", "アカウントを作らずに、非公開の質問票を作成してWhatsAppで共有する方法を紹介します。"],
+    detail: ["WhatsAppで共有する非公開の質問票の作り方", "相手にリンクを送り、回答を非公開で確認できます。週末の予定を決めるための質問例もご紹介します。"],
+  },
+  tr: {
+    index: ["Özel soru formları rehberleri", "Hesap açmadan özel soru formu oluşturmayı ve WhatsApp üzerinden paylaşmayı öğren."],
+    detail: ["WhatsApp için özel soru formu nasıl oluşturulur?", "Bir kişiye bağlantı gönder ve yanıtlarını özel olarak oku. Hafta sonu planı için örnek sorulara göz at."],
+  },
+} as const;
+
+export async function currentPublicLocale() {
+  const locale = (await headers()).get("x-z4sk-public-locale");
+  return locale === "machine" || (locale && isPublicLocale(locale)) ? locale : "en";
+}
+
+export function publicCopy(path: PublicPath, locale: PublicLocale): readonly [string, string] {
+  if (path === "/") return homeCopy[locale];
+  if (path.startsWith("/guides")) return guideCopy[locale][path === "/guides" ? "index" : "detail"];
+  if (locale === "en" || path === "/audit") return english[path]!;
+  const kind = path === "/privacy" ? "privacy" : path === "/terms" ? "terms" : "safety";
+  const copy = LEGAL_COPY[locale];
+  return [`${copy[kind]} — ${copy.docs[kind].title}`, copy.docs[kind].intro];
+}
+
+export async function publicMetadata(path: PublicPath): Promise<Metadata> {
+  const requested = await currentPublicLocale();
+  const locale = requested !== "machine" && availableLocales(path).includes(requested) ? requested : "en";
+  const [name, description] = publicCopy(path, locale);
+  const title = `${name} · Z4SK`;
+  const url = publicUrl(path, locale);
+  const isPreview = process.env.VERCEL_ENV === "preview";
+  const indexable = requested !== "machine" && !isPreview;
+  const image = { ...site.socialImage, alt: `${logoText[locale]} — Ask. Answer. Dare.` };
+  return {
+    title,
+    description,
+    alternates: indexable ? { canonical: url, languages: alternateUrls(path) } : { canonical: url },
+    robots: { index: indexable, follow: indexable },
+    openGraph: { type: "website", siteName: site.name, title, description, url, images: [image] },
+    twitter: { card: "summary_large_image", title, description, images: [{ url: image.url, alt: image.alt }] },
+  };
+}
+
+export function publicGraph(path: PublicPath, locale: PublicLocale) {
+  const url = (target: PublicPath) => publicUrl(target, locale);
+  const [name, description] = publicCopy(path, locale);
+  const home = publicUrl("/", "en");
+  const organization = `${home}#organization`;
+  const website = `${home}#website`;
+  if (path === "/") return [
+    { "@type": "Organization", "@id": organization, name: site.name, url: home, logo: new URL("/icon-512.png", site.url).href },
+    { "@type": "WebSite", "@id": website, name: site.name, url: home, publisher: { "@id": organization }, inLanguage: publicLocalesForSchema },
+  ];
+  const trail: PublicPath[] = path.startsWith("/guides/") ? ["/", "/guides", path] : ["/", path];
+  return [
+    { "@type": "WebPage", name, description, url: url(path), inLanguage: languageTag(locale), isPartOf: { "@id": website } },
+    { "@type": "BreadcrumbList", itemListElement: trail.map((target, index) => ({ "@type": "ListItem", position: index + 1, name: target === "/" ? site.name : publicCopy(target, locale)[0], item: url(target) })) },
+  ];
+}
+
+const publicLocalesForSchema = availableLocales("/").map(languageTag);

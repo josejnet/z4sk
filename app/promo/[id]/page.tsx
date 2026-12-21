@@ -12,7 +12,7 @@ type PublicMessage = { id: string; title: string; message: string; theme: string
 export const metadata: Metadata = {
   title: "Z4SK · Ask. Answer. Dare.",
   description: "A public Z4SK message.",
-  robots: { index: true, follow: true },
+  robots: { index: false, follow: false },
 };
 
 export default async function PromoPage({ params }: { params: Promise<{ id: string }> }) {

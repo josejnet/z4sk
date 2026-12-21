@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { availableLocales, languageTag, localizedPath, type PublicPath } from "./public-routes";
 
 export type Locale = "en" | "es" | "it" | "fr" | "de" | "nl" | "eo" | "pt" | "zh" | "hi" | "ja" | "tr" | "machine";
 export const LOCALES: { id: Locale; short: string; label: string }[] = [
@@ -44,13 +45,36 @@ const messageKeys=Object.keys(en) as MessageKey[];
 for(const {id} of LOCALES){for(const key of messageKeys){if(typeof MESSAGES[id][key]!=="string")throw new Error(`Missing translation: ${id}.${key}`);if(placeholders(MESSAGES[id][key])!==placeholders(en[key]))throw new Error(`Translation placeholders differ: ${id}.${key}`);}}
 export function interpolate(value: string, variables: Record<string, string>) { return value.replace(/\{(\w+)\}/g, (_, key: string) => variables[key] ?? ""); }
 
-type LanguageContextValue = { locale: Locale; setLocale: (locale: Locale) => void; t: (key: MessageKey) => string };
+type LanguageContextValue = { locale: Locale; publicPath?: PublicPath; setLocale: (locale: Locale) => void; t: (key: MessageKey) => string };
 const LanguageContext = createContext<LanguageContextValue>({ locale: "en", setLocale: () => undefined, t: (key) => en[key] });
 
-export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>("en");
-  const setLocale = useCallback((next: Locale) => { setLocaleState(next); document.documentElement.lang = next === "en" ? "en-US" : next === "machine" ? "x-machine" : next; try { localStorage.setItem("z4sk-locale",next); } catch { /* Language preference is optional. */ } }, []);
-  useEffect(()=>{ queueMicrotask(()=>{ try { const requested=new URLSearchParams(location.search).get("lang");const saved=localStorage.getItem("z4sk-locale");const next=LOCALES.some(({id})=>id===requested)?requested:saved;if(LOCALES.some(({id})=>id===next))setLocale(next as Locale); } catch { /* Continue in English when storage is unavailable. */ } }); },[setLocale]);
-  return <LanguageContext.Provider value={{ locale, setLocale, t: (key) => MESSAGES[locale][key] }}>{children}</LanguageContext.Provider>;
+export function LanguageProvider({ children, initialLocale = "en", publicPath }: { children: React.ReactNode; initialLocale?: Locale; publicPath?: PublicPath }) {
+  const [locale, setLocaleState] = useState<Locale>(initialLocale);
+  const setLocale = useCallback((next: Locale) => {
+    try { localStorage.setItem("z4sk-locale",next); } catch { /* Language preference is optional. */ }
+    if (publicPath) {
+      const current = new URL(location.href);
+      const translated = new URL(localizedPath(availableLocales(publicPath).some((item) => item === next) || next === "machine" ? publicPath : "/", next), current.origin);
+      current.searchParams.delete("lang");
+      for (const [key, value] of current.searchParams) translated.searchParams.append(key, value);
+      translated.hash = current.hash;
+      if (translated.href !== current.href) window.location.assign(translated.href);
+      return;
+    }
+    setLocaleState(next);
+    document.documentElement.lang = next === "machine" ? "x-machine" : languageTag(next);
+  }, [publicPath]);
+  useEffect(() => {
+    if (publicPath) return;
+    queueMicrotask(() => {
+      try {
+        const requested = new URLSearchParams(location.search).get("lang");
+        const saved = localStorage.getItem("z4sk-locale");
+        const next = LOCALES.find(({ id }) => id === requested)?.id ?? LOCALES.find(({ id }) => id === saved)?.id;
+        if (next) setLocale(next);
+      } catch { /* Keep the initial language when storage is unavailable. */ }
+    });
+  }, [publicPath, setLocale]);
+  return <LanguageContext.Provider value={{ locale, publicPath, setLocale, t: (key) => MESSAGES[locale][key] }}>{children}</LanguageContext.Provider>;
 }
 export function useLanguage() { return useContext(LanguageContext); }

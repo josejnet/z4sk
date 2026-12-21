@@ -1,8 +1,8 @@
-import type { Metadata } from "next";
+import { publicMetadata } from "../lib/public-seo";
 import { LegalPage } from "../components/LegalPage";
 import { PrivacyProof } from "./PrivacyProof";
 
-export const metadata: Metadata = { title:"Privacy, end-to-end encryption & live proof · Z4SK", description:"How Z4SK encrypts invitations and responses, what metadata remains visible, its threat boundaries, public source code and live privacy evidence." };
+export const generateMetadata = () => publicMetadata("/privacy");
 
 export default function PrivacyPage() {
   const operatorName = process.env.OPERATOR_NAME?.trim();

@@ -1,13 +1,10 @@
-import type { Metadata } from "next";
+import { publicMetadata } from "../lib/public-seo";
 import Link from "next/link";
 import { PrivacyProof } from "../privacy/PrivacyProof";
 
 const repository = "https://github.com/josejnet/z4sk";
 
-export const metadata: Metadata = {
-  title: "Security audit & source code · Z4SK",
-  description: "Public, inspectable explanation of Z4SK end-to-end encryption, server-visible metadata, threat boundaries, source code and live privacy checks.",
-};
+export const generateMetadata = () => publicMetadata("/audit");
 
 export default function AuditPage() {
   const commit = process.env.VERCEL_GIT_COMMIT_SHA?.trim();

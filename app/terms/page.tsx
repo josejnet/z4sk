@@ -1,7 +1,7 @@
-import type { Metadata } from "next";
+import { publicMetadata } from "../lib/public-seo";
 import { LegalPage } from "../components/LegalPage";
 
-export const metadata: Metadata = { title:"Terms · Z4SK", description:"Rules for creating and answering Z4SK invitations." };
+export const generateMetadata = () => publicMetadata("/terms");
 
 export default function TermsPage() { const operatorName = process.env.OPERATOR_NAME?.trim(); const privacyEmail = process.env.PRIVACY_EMAIL?.trim(); return <LegalPage kind="terms" updated="2026-11-02">
   <div className="legal-callout"><b>Private-beta notice</b><p>Z4SK is a small experimental service. Payments are disabled and the service may change or be withdrawn.</p></div>

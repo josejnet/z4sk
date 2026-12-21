@@ -2,13 +2,13 @@ import type { MetadataRoute } from "next";
 import { site } from "./lib/site";
 
 export default function robots(): MetadataRoute.Robots {
+  if (process.env.VERCEL_ENV === "preview") return { rules: { userAgent: "*", disallow: "/" } };
   return {
     rules: {
       userAgent: "*",
-      allow: ["/", "/audit", "/privacy", "/safety", "/terms"],
-      disallow: ["/api/", "/cancel/", "/founder", "/g/", "/p/"],
+      allow: "/",
+      disallow: ["/api/"],
     },
     sitemap: `${site.url}/sitemap.xml`,
-    host: site.url,
   };
 }

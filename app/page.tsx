@@ -1,6 +1,6 @@
-import type { Metadata } from "next";
 import { HomeContent } from "./components/HomeContent";
+import { publicMetadata } from "./lib/public-seo";
 
-export const metadata: Metadata = { alternates: { canonical: "/" } };
+export const generateMetadata = () => publicMetadata("/");
 
 export default function Home() { return <HomeContent />; }

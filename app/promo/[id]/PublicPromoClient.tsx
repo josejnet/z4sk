@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 
-type Props = { id: string; title: string; message: string; theme: string; locale: string; questions: string[] };
+type Props = { id: string; title: string; message: string; theme: string; locale: string; questions: string[]; revision: string };
 
 const copy: Record<string, { name: string; namePlaceholder: string; answer: string; send: string; sent: string; error: string; privacy: string }> = {
   en: { name: "Your name", namePlaceholder: "e.g. Alex", answer: "Your answer", send: "Send your answers", sent: "Answer sent. Maybe someone will dare to answer you next.", error: "Could not send your answers.", privacy: "Your answer is visible to the owner of this public QR." },
@@ -12,7 +12,7 @@ const copy: Record<string, { name: string; namePlaceholder: string; answer: stri
   de: { name: "Dein Name", namePlaceholder: "z. B. Alex", answer: "Deine Antwort", send: "Antworten senden", sent: "Antwort gesendet.", error: "Antworten konnten nicht gesendet werden.", privacy: "Deine Antwort ist für die Person sichtbar, die diesen öffentlichen QR erstellt hat." },
 };
 
-export function PublicPromoClient({ id, title, message, theme, locale, questions }: Props) {
+export function PublicPromoClient({ id, title, message, theme, locale, questions, revision }: Props) {
   const words = copy[locale] || copy.en;
   const [name, setName] = useState("");
   const [answers, setAnswers] = useState(() => questions.map(() => ""));
@@ -20,7 +20,7 @@ export function PublicPromoClient({ id, title, message, theme, locale, questions
   const [error, setError] = useState("");
   async function submit(event: React.FormEvent) {
     event.preventDefault(); setError("");
-    const response = await fetch(`/api/promo/${id}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ respondentName: name, answers }) });
+    const response = await fetch(`/api/promo/${id}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ respondentName: name, answers, revision }) });
     if (!response.ok) { const result = await response.json().catch(() => ({})) as { error?: string }; setError(result.error || words.error); return; }
     setSent(true);
   }
@@ -30,7 +30,8 @@ export function PublicPromoClient({ id, title, message, theme, locale, questions
       <span className="promo-kicker">Z4SK · A QUESTION FOR YOU</span>
       <h1 id="promo-title">{title}</h1>
       <p className="promo-message">{message}</p>
-      {sent ? <div className="promo-sent" role="status"><b>✓</b><h2>{words.sent}</h2><p>{words.privacy}</p></div> : <form className="promo-form" onSubmit={submit}>
+      {sent && <div className="promo-sent" role="status"><b>✓</b><h2>{words.sent}</h2><p>{words.privacy}</p></div>}
+      {!sent && questions.length > 0 && <form className="promo-form" onSubmit={submit}>
         <label>{words.name}<input required maxLength={80} value={name} placeholder={words.namePlaceholder} onChange={(event) => setName(event.target.value)} /></label>
         {questions.map((question, index) => <label key={`${question}-${index}`}><span className="promo-question-number">{String(index + 1).padStart(2, "0")}</span>{question}<textarea required maxLength={1000} rows={3} value={answers[index]} placeholder={words.answer} onChange={(event) => setAnswers((current) => current.map((answer, item) => item === index ? event.target.value : answer))} /></label>)}
         {error && <p className="promo-error" role="alert">{error}</p>}

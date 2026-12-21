@@ -7,7 +7,7 @@ import { PublicPromoClient } from "./PublicPromoClient";
 
 export const dynamic = "force-dynamic";
 
-type PublicMessage = { id: string; title: string; message: string; theme: string; locale: string; questions_json: string; active: number };
+type PublicMessage = { id: string; title: string; message: string; theme: string; locale: string; questions_json: string; updated_at: string };
 
 export const metadata: Metadata = {
   title: "Z4SK · Ask. Answer. Dare.",
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 export default async function PromoPage({ params }: { params: Promise<{ id: string }> }) {
   await ensureSchema();
   const { id } = await params;
-  const message = await getDatabase().prepare(`SELECT id, title, message, theme, locale, questions_json, active FROM founder_public_messages WHERE id = ? AND active = 1`).bind(id).first<PublicMessage>();
+  const message = await getDatabase().prepare(`SELECT id, title, message, theme, locale, questions_json, updated_at FROM founder_public_messages WHERE id = ? AND active = 1`).bind(id).first<PublicMessage>();
   if (!message) notFound();
   try {
     await recordPublicMessageAccess(id, await headers());
@@ -28,5 +28,5 @@ export default async function PromoPage({ params }: { params: Promise<{ id: stri
   const theme = ["original", "nightlife", "creator", "ocean", "solar", "aurora", "copper"].includes(message.theme) ? message.theme : "original";
   let questions: string[] = [];
   try { const parsed = JSON.parse(message.questions_json); questions = Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === "string").slice(0, 12) : []; } catch { /* malformed legacy record */ }
-  return <PublicPromoClient id={message.id} title={message.title} message={message.message} theme={theme} locale={message.locale} questions={questions} />;
+  return <PublicPromoClient id={message.id} title={message.title} message={message.message} theme={theme} locale={message.locale} questions={questions} revision={message.updated_at} />;
 }

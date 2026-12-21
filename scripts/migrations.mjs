@@ -162,6 +162,17 @@ const migrations = [
       $$`,
     ],
   },
+  {
+    id: "2026-12-21-fixed-public-promo-qr",
+    statements: [
+      `ALTER TABLE founder_public_messages
+        ADD COLUMN IF NOT EXISTS qr_url TEXT,
+        ADD COLUMN IF NOT EXISTS qr_png TEXT,
+        ADD COLUMN IF NOT EXISTS archived_at TEXT`,
+      `CREATE INDEX IF NOT EXISTS idx_founder_public_messages_archive_created
+        ON founder_public_messages ((archived_at IS NOT NULL), created_at DESC, id DESC)`,
+    ],
+  },
 ];
 
 export async function runMigrations(databaseUrl) {

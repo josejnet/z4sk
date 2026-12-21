@@ -1,4 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
+import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { neon } from "@neondatabase/serverless";
@@ -30,6 +31,7 @@ const baseUrl = `http://127.0.0.1:${port}`;
 const childEnvironment = {
   ...process.env,
   DATABASE_URL: stagingUrl.toString(),
+  FOUNDER_DASHBOARD_KEY: randomBytes(32).toString("base64url"),
   RATE_LIMIT_HMAC_SECRET: process.env.RATE_LIMIT_HMAC_SECRET || randomBytes(32).toString("base64url"),
   PORT: port,
   Z4SK_VERIFY_URL: baseUrl,
@@ -72,8 +74,63 @@ async function waitForServer() {
   throw new Error(`The staging server did not become ready.\n${serverOutput}`);
 }
 
+async function verifyFixedPublicQr() {
+  const title = `Fixed QR test ${randomBytes(8).toString("hex")}`;
+  const message = "Fixture for reusable public QR.";
+  const input = { title, message, questions: ["Which question would you pick?"], locale: "es", theme: "original" };
+  async function founder(method = "GET", data, query = "") {
+    const response = await fetch(`${baseUrl}/api/founder/promos${query}`, {
+      method,
+      headers: { authorization: `Bearer ${childEnvironment.FOUNDER_DASHBOARD_KEY}`, "content-type": "application/json" },
+      body: data ? JSON.stringify(data) : undefined,
+    });
+    assert.equal(response.status, 200, `${method} founder promos`);
+    return response.json();
+  }
+  try {
+    await founder("POST", input);
+    const created = (await founder()).messages.find((promo) => promo.title === title);
+    assert.ok(created, "Fixed public QR exists");
+    const { id, qr } = created;
+    assert.equal(qr.url, `https://z4sk.xyz/promo/${id}`);
+    assert.match(qr.png, /^data:image\/png;base64,/);
+    const readPublic = () => fetch(`${baseUrl}/promo/${id}`);
+    const revision = (await (await fetch(`${baseUrl}/api/promo/${id}`)).json()).revision;
+    await founder("PATCH", { ...input, id, questions: [] });
+    const cleared = await readPublic();
+    assert.equal(cleared.status, 200);
+    const html = await cleared.text();
+    assert.match(html, /Fixture for reusable public QR/);
+    assert.doesNotMatch(html, /class="promo-form"/);
+    const outdated = await fetch(`${baseUrl}/api/promo/${id}`, {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ revision, respondentName: "QR fixture", answers: ["Old answer"] }),
+    });
+    assert.equal(outdated.status, 409);
+    const clearedRow = (await founder()).messages.find((promo) => promo.id === id);
+    assert.deepEqual(clearedRow.qr, qr);
+    assert.deepEqual(clearedRow.questions, []);
+    await founder("DELETE", { id, archive: true });
+    assert.equal((await readPublic()).status, 404);
+    const archived = (await founder("GET", undefined, "?archived=1")).messages.find((promo) => promo.id === id);
+    assert.deepEqual(archived.qr, qr);
+    await founder("PATCH", { id, action: "restore" });
+    assert.equal((await readPublic()).status, 404);
+    await founder("PATCH", { ...input, id, questions: ["A new question?"] });
+    await founder("PATCH", { id, action: "activate" });
+    const reused = await readPublic();
+    assert.equal(reused.status, 200);
+    assert.match(await reused.text(), /A new question\?/);
+    assert.deepEqual((await founder()).messages.find((promo) => promo.id === id).qr, qr);
+    console.log("Public QR kept its exact URL and PNG after clearing questions, archiving, restoring and republishing.");
+  } finally {
+    await stagingSql`DELETE FROM founder_public_messages WHERE title = ${title}`;
+  }
+}
+
 try {
   await waitForServer();
+  await verifyFixedPublicQr();
   const verifier = spawn(process.execPath, ["scripts/verify-e2ee.mjs"], {
     cwd: process.cwd(),
     env: childEnvironment,

@@ -1,6 +1,10 @@
 import { HomeContent } from "./components/HomeContent";
-import { publicMetadata } from "./lib/public-seo";
+import { currentPublicLocale, publicCopy, publicMetadata } from "./lib/public-seo";
 
 export const generateMetadata = () => publicMetadata("/");
 
-export default function Home() { return <HomeContent />; }
+export default async function Home() {
+  const locale = await currentPublicLocale();
+  const [subtitle] = publicCopy("/", locale === "machine" ? "en" : locale);
+  return <HomeContent subtitle={subtitle} />;
+}

@@ -33,6 +33,26 @@ export function languageTag(locale: PublicLocale) {
   return locale === "en" ? "en-US" : locale === "zh" ? "zh-Hans" : locale;
 }
 
+const openGraphLocales: Record<PublicLocale, string> = {
+  en: "en_US", es: "es_ES", it: "it_IT", fr: "fr_FR", de: "de_DE", nl: "nl_NL",
+  eo: "eo_EO", pt: "pt_PT", zh: "zh_CN", hi: "hi_IN", ja: "ja_JP", tr: "tr_TR",
+};
+
+export function openGraphLocale(locale: PublicLocale) {
+  return openGraphLocales[locale];
+}
+
+// Update a date only when the visible content or metadata of that page changes.
+export const publicLastModified: Record<PublicPath, string> = {
+  "/": "2026-12-26",
+  "/privacy": "2026-12-26",
+  "/terms": "2026-12-26",
+  "/safety": "2026-12-26",
+  "/audit": "2026-12-21",
+  "/guides": "2026-12-21",
+  "/guides/private-whatsapp-questionnaire": "2026-12-26",
+};
+
 export function publicUrl(path: PublicPath, locale: PublicLocale) {
   const localized = localizedPath(path, locale);
   return localized === "/" ? site.url : new URL(localized, site.url).href;

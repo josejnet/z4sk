@@ -50,3 +50,12 @@ Las credenciales se guardan en la configuración privada del alojamiento. Las pr
 La suite comprueba las 73 respuestas 200, metadatos en el encabezado HTML, reciprocidad de hreflang, JSON-LD, URLs excluidas, redirecciones 308, errores 404 y rechazo de solicitudes sin autenticación. Los adaptadores de Google y Bing se prueban con respuestas sintéticas. En Chrome de escritorio con viewport móvil de 390 px, las 73 páginas mostraron el encabezado principal sin JavaScript y sin desbordamiento horizontal. Con JavaScript activado, el selector conservó la página de detalle al pasar del español al inglés. En una pasada local de portada, listado y detalle en inglés y español, LCP osciló entre 0,10 y 1,09 s y CLS entre 0 y 0,013. Son valores orientativos de laboratorio. Las métricas de campo quedan pendientes del despliegue.
 
 La versión de producción preparada usa Next.js 16.5.3, que incorpora las correcciones de seguridad de diciembre de 2026. [Aviso de Next.js](https://nextjs.org/blog/december-2026-security-release)
+
+## Mejoras del 26 de diciembre de 2026
+
+- La portada muestra un H2 con la consulta objetivo de cada idioma.
+- Privacidad, Términos y Seguridad tienen títulos descriptivos en los doce idiomas.
+- Las páginas emiten `og:locale` y una imagen social con el lema traducido (`/og-<idioma>.jpg`; el inglés conserva `/og.jpg`).
+- El sitemap incluye `lastmod`. Las fechas están en `publicLastModified` y se cambian a mano cuando cambia el contenido de la página.
+- Se añaden los datos estructurados `WebApplication` en la portada y `Article` en la guía.
+- Search Console: los avisos de redirección, página alternativa y duplicada corresponden a variantes `http`, `www` y `?lang=en`, que ya responden 308. No requieren cambios. Las 19 URLs «rastreadas, sin indexar» son en su mayoría guías y páginas legales breves o traducidas.

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { LEGAL_COPY } from "./legal-copy";
-import { alternateUrls, availableLocales, isPublicLocale, languageTag, publicUrl, type PublicLocale, type PublicPath } from "./public-routes";
+import { alternateUrls, availableLocales, isPublicLocale, languageTag, openGraphLocale, publicLastModified, publicUrl, type PublicLocale, type PublicPath } from "./public-routes";
 import { site } from "./site";
 
 const homeCopy: Record<PublicLocale, [string, string]> = {
@@ -25,10 +25,31 @@ const logoText: Record<PublicLocale, string> = {
   zh: "Z4SK 标志", hi: "Z4SK का लोगो", ja: "Z4SKのロゴ", tr: "Z4SK logosu",
 };
 
+const taglines: Record<PublicLocale, string> = {
+  en: "Ask. Answer. Dare.", es: "Pregunta. Responde. Atrévete.", it: "Domanda. Rispondi. Osa.", fr: "Demandez. Répondez. Osez.",
+  de: "Fragen. Antworten. Trauen.", nl: "Vraag. Antwoord. Durf.", eo: "Demandu. Respondu. Kuraĝu.", pt: "Pergunta. Responde. Arrisca.",
+  zh: "提问。回答。勇敢一点。", hi: "पूछें। जवाब दें। हिम्मत करें।", ja: "聞く。答える。踏み出す。", tr: "Sor. Yanıtla. Cesaret et.",
+};
+
+const legalTitles: Record<PublicLocale, Record<"privacy" | "terms" | "safety", string>> = {
+  en: { privacy: "Privacy policy and end-to-end encryption", terms: "Terms of use for private questionnaires", safety: "Safety and consent for private questionnaires" },
+  es: { privacy: "Política de privacidad y cifrado de extremo a extremo", terms: "Condiciones de uso de los cuestionarios privados", safety: "Seguridad y consentimiento en cuestionarios privados" },
+  it: { privacy: "Informativa sulla privacy e crittografia end-to-end", terms: "Termini di utilizzo dei questionari privati", safety: "Sicurezza e consenso nei questionari privati" },
+  fr: { privacy: "Politique de confidentialité et chiffrement de bout en bout", terms: "Conditions d’utilisation des questionnaires privés", safety: "Sécurité et consentement des questionnaires privés" },
+  de: { privacy: "Datenschutz und Ende-zu-Ende-Verschlüsselung", terms: "Nutzungsbedingungen für private Fragebögen", safety: "Sicherheit und Einwilligung bei privaten Fragebögen" },
+  nl: { privacy: "Privacybeleid en end-to-endversleuteling", terms: "Gebruiksvoorwaarden voor privévragenlijsten", safety: "Veiligheid en toestemming bij privévragenlijsten" },
+  eo: { privacy: "Privateca politiko kaj tutvoja ĉifrado", terms: "Uzkondiĉoj por privataj demandaroj", safety: "Sekureco kaj konsento en privataj demandaroj" },
+  pt: { privacy: "Política de privacidade e encriptação ponta a ponta", terms: "Termos de utilização dos questionários privados", safety: "Segurança e consentimento em questionários privados" },
+  zh: { privacy: "隐私政策与端到端加密", terms: "私密问卷使用条款", safety: "私密问卷的安全与同意" },
+  hi: { privacy: "गोपनीयता नीति और एंड-टू-एंड एन्क्रिप्शन", terms: "निजी प्रश्नावली के उपयोग की शर्तें", safety: "निजी प्रश्नावली में सुरक्षा और सहमति" },
+  ja: { privacy: "プライバシーポリシーとエンドツーエンド暗号化", terms: "非公開の質問票の利用規約", safety: "非公開の質問票の安全と同意" },
+  tr: { privacy: "Gizlilik politikası ve uçtan uca şifreleme", terms: "Özel soru formları için kullanım koşulları", safety: "Özel soru formlarında güvenlik ve rıza" },
+};
+
 const english: Partial<Record<PublicPath, [string, string]>> = {
-  "/privacy": ["Privacy, end-to-end encryption & live proof", "How Z4SK encrypts invitations and responses, what metadata remains visible, and where to find live privacy evidence."],
-  "/terms": ["Terms of use", "Rules for creating and answering Z4SK invitations."],
-  "/safety": ["Safety centre", "Consent, link safety and reporting for people who create or answer Z4SK invitations."],
+  "/privacy": [legalTitles.en.privacy, "How Z4SK encrypts invitations and responses, what metadata remains visible, and where to find live privacy evidence."],
+  "/terms": [legalTitles.en.terms, "Rules for creating and answering Z4SK invitations: consent, minimum age, prohibited uses and content ownership."],
+  "/safety": [legalTitles.en.safety, "Consent, link safety and reporting for people who create or answer Z4SK invitations."],
   "/audit": ["Security audit & source code", "Inspect Z4SK’s public source code, privacy model, limits and live privacy checks."],
 };
 
@@ -93,8 +114,7 @@ export function publicCopy(path: PublicPath, locale: PublicLocale): readonly [st
   if (path.startsWith("/guides")) return guideCopy[locale][path === "/guides" ? "index" : "detail"];
   if (locale === "en" || path === "/audit") return english[path]!;
   const kind = path === "/privacy" ? "privacy" : path === "/terms" ? "terms" : "safety";
-  const copy = LEGAL_COPY[locale];
-  return [`${copy[kind]} — ${copy.docs[kind].title}`, copy.docs[kind].intro];
+  return [legalTitles[locale][kind], LEGAL_COPY[locale].docs[kind].intro];
 }
 
 export async function publicMetadata(path: PublicPath): Promise<Metadata> {
@@ -105,13 +125,17 @@ export async function publicMetadata(path: PublicPath): Promise<Metadata> {
   const url = publicUrl(path, locale);
   const isPreview = process.env.VERCEL_ENV === "preview";
   const indexable = requested !== "machine" && !isPreview;
-  const image = { ...site.socialImage, alt: `${logoText[locale]} — Ask. Answer. Dare.` };
+  const image = {
+    ...site.socialImage,
+    url: locale === "en" ? site.socialImage.url : `/og-${locale}.jpg`,
+    alt: `${logoText[locale]} — ${taglines[locale]}`,
+  };
   return {
     title,
     description,
     alternates: indexable ? { canonical: url, languages: alternateUrls(path) } : { canonical: url },
     robots: { index: indexable, follow: indexable },
-    openGraph: { type: "website", siteName: site.name, title, description, url, images: [image] },
+    openGraph: { type: "website", siteName: site.name, title, description, url, images: [image], locale: openGraphLocale(locale), alternateLocale: availableLocales(path).filter((item) => item !== locale).map(openGraphLocale) },
     twitter: { card: "summary_large_image", title, description, images: [{ url: image.url, alt: image.alt }] },
   };
 }
@@ -125,11 +149,19 @@ export function publicGraph(path: PublicPath, locale: PublicLocale) {
   if (path === "/") return [
     { "@type": "Organization", "@id": organization, name: site.name, url: home, logo: new URL("/icon-512.png", site.url).href },
     { "@type": "WebSite", "@id": website, name: site.name, url: home, publisher: { "@id": organization }, inLanguage: publicLocalesForSchema },
+    { "@type": "WebApplication", "@id": `${home}#app`, name: site.name, url: url(path), description, applicationCategory: "CommunicationApplication", operatingSystem: "Any", browserRequirements: "Requires JavaScript", inLanguage: languageTag(locale), publisher: { "@id": organization } },
   ];
   const trail: PublicPath[] = path.startsWith("/guides/") ? ["/", "/guides", path] : ["/", path];
   return [
     { "@type": "WebPage", name, description, url: url(path), inLanguage: languageTag(locale), isPartOf: { "@id": website } },
     { "@type": "BreadcrumbList", itemListElement: trail.map((target, index) => ({ "@type": "ListItem", position: index + 1, name: target === "/" ? site.name : publicCopy(target, locale)[0], item: url(target) })) },
+    ...(path === "/guides/private-whatsapp-questionnaire" ? [{
+      "@type": "Article", headline: name, description, mainEntityOfPage: url(path), inLanguage: languageTag(locale),
+      image: new URL(locale === "en" ? site.socialImage.url : `/og-${locale}.jpg`, site.url).href,
+      datePublished: "2026-12-21", dateModified: publicLastModified[path],
+      author: { "@type": "Organization", "@id": organization, name: site.name, url: home },
+      publisher: { "@type": "Organization", "@id": organization, name: site.name, url: home },
+    }] : []),
   ];
 }
 

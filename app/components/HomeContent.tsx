@@ -74,7 +74,7 @@ const focusableSelector = [
   "[tabindex]:not([tabindex='-1'])",
 ].join(",");
 
-export function HomeContent() {
+export function HomeContent({ subtitle }: { subtitle: string }) {
   const { t, locale } = useLanguage();
   const [builderOpen, setBuilderOpen] = useState(false);
   const [tourOpenRequest, setTourOpenRequest] = useState(0);
@@ -152,6 +152,7 @@ export function HomeContent() {
           <h1>
             {t("hero1")}<br />{t("hero2")}<br /><em>{t("hero3")}</em>
           </h1>
+          <h2 className="hero-subtitle">{subtitle}</h2>
           <p>{t("heroCopy")}</p>
           <div className="home-palette-picker" aria-label={palettePickerCopy[locale]}>
             <span>{palettePickerCopy[locale]}</span>

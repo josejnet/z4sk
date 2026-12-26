@@ -73,6 +73,7 @@ test("publishes reciprocal search metadata and HTML for every indexable translat
   const urls = Array.from(xml.matchAll(/<loc>(.*?)<\/loc>/g), (match) => ({ canonical: match[1], url: new URL(match[1]) }));
   assert.equal(urls.length, 73);
   assert.equal(new Set(urls.map(({ canonical }) => canonical)).size, urls.length);
+  assert.equal(xml.match(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g)?.length, urls.length);
   assert.doesNotMatch(xml, /\/founder|\/promo|\?lang=|\/api\//);
   const records = new Map();
   for (let index = 0; index < urls.length; index += 8) {
@@ -84,7 +85,8 @@ test("publishes reciprocal search metadata and HTML for every indexable translat
       const head = html.split("</head>")[0];
       assert.ok(head.includes(`<link rel="canonical" href="${canonical}"/>`), url.pathname);
       assert.ok(head.includes(`property="og:url" content="${canonical}"`), url.pathname);
-      assert.match(head, /property="og:image" content="https:\/\/z4sk.xyz\/og.jpg"/);
+      assert.match(head, /property="og:image" content="https:\/\/z4sk.xyz\/og(?:-[a-z]{2})?\.jpg"/);
+      assert.match(head, /property="og:locale" content="[a-z]{2}_[A-Z]{2}"/);
       assert.match(head, /property="og:image:alt" content="[^"]+"/);
       assert.match(head, /<title>[^<]+ · Z4SK<\/title>/);
       assert.match(head, /<meta name="description" content="[^"]+"/);
@@ -103,6 +105,16 @@ test("publishes reciprocal search metadata and HTML for every indexable translat
     }
   }
   assert.match(records.get(`${origin}/es`).html, /Hay preguntas demasiado atrevidas/);
+  assert.match(records.get(`${origin}/es`).html, /<h2 class="hero-subtitle">Crea un cuestionario privado para WhatsApp<\/h2>/);
+  assert.match(records.get(`${origin}/es`).html, /"@type":"WebApplication"/);
+  assert.match(records.get(`${origin}/es`).html, /property="og:image" content="https:\/\/z4sk.xyz\/og-es.jpg"/);
+  assert.match(records.get(`${origin}/es/terms`).html, /<title>Condiciones de uso de los cuestionarios privados · Z4SK<\/title>/);
+  for (const locale of ["es", "it", "fr", "de", "nl", "eo", "pt", "zh", "hi", "ja", "tr"]) {
+    const image = await render(`/og-${locale}.jpg`);
+    assert.equal(image.status, 200, locale);
+    assert.match(image.headers.get("content-type"), /^image\/jpeg/);
+  }
+  assert.match(records.get(`${origin}/es/guides/private-whatsapp-questionnaire`).html, /"@type":"Article"/);
   assert.match(records.get(`${origin}/fr`).html, /Certaines questions sont trop osées/);
   assert.match(records.get(`${origin}/es/guides`).html, /href="\/es\/guides\/private-whatsapp-questionnaire"/);
   assert.match(records.get(`${origin}/es/guides/private-whatsapp-questionnaire`).html, /¿Qué te apetece más: unas tapas/);

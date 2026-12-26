@@ -80,6 +80,20 @@ test("Bing uses JSON, keeps global totals distinct and filters canonical page ro
   assert.equal(report.sitemap, true);
 });
 
+test("names the missing Google settings without exposing configured values", async () => {
+  const { GOOGLE_SEO_CLIENT_ID, GOOGLE_SEO_REFRESH_TOKEN } = process.env;
+  delete process.env.GOOGLE_SEO_CLIENT_ID;
+  delete process.env.GOOGLE_SEO_REFRESH_TOKEN;
+  try {
+    const report = await googleReport({ days: 28, locale: "", country: "" });
+    assert.equal(report.state, "unconfigured");
+    assert.deepEqual(report.missing, ["GOOGLE_SEO_CLIENT_ID", "GOOGLE_SEO_REFRESH_TOKEN"]);
+    assert.doesNotMatch(JSON.stringify(report), /mock-/);
+  } finally {
+    Object.assign(process.env, { GOOGLE_SEO_CLIENT_ID, GOOGLE_SEO_REFRESH_TOKEN });
+  }
+});
+
 test.before(() => {
   // These values are synthetic. Each test above replaces fetch before use.
   Object.assign(process.env, {

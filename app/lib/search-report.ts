@@ -70,6 +70,10 @@ function queryGroups(rows: SeoRow[], locale: ReportFilters["locale"]) {
   };
 }
 
+function missingSettings(names: string[]) {
+  return names.filter((name) => !process.env[name]);
+}
+
 async function providerJson<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, { ...init, redirect: "error", cache: "no-store", signal: AbortSignal.timeout(7000) });
   if (!response.ok) throw new Error(`Provider HTTP ${response.status}`);
@@ -86,7 +90,7 @@ export async function googleReport(filters: ReportFilters): Promise<SearchReport
     "Las consultas anonimizadas y las filas que Google omite quedan fuera de las tablas. El informe sin marca se calcula sobre un máximo de 1.000 consultas visibles y no equivale al total del sitio.",
   ];
   const { GOOGLE_SEO_CLIENT_ID: client, GOOGLE_SEO_CLIENT_SECRET: secret, GOOGLE_SEO_REFRESH_TOKEN: refresh, GOOGLE_SEO_PROPERTY: property } = process.env;
-  if (!client || !secret || !refresh || !property) return { state: "unconfigured", ...window, notes };
+  if (!client || !secret || !refresh || !property) return { state: "unconfigured", ...window, missing: missingSettings(["GOOGLE_SEO_PROPERTY", "GOOGLE_SEO_CLIENT_ID", "GOOGLE_SEO_CLIENT_SECRET", "GOOGLE_SEO_REFRESH_TOKEN"]), notes };
   try {
     const tokens = await providerJson<{ access_token: string }>("https://oauth2.googleapis.com/token", {
       method: "POST",
@@ -158,7 +162,7 @@ export async function bingReport(filters: ReportFilters): Promise<SearchReport> 
     "La API no permite aplicar país a estas series ni relacionar el idioma de la página con las consultas. El selector de idioma solo filtra las URLs del listado de páginas.",
   ];
   const { BING_SEO_API_KEY: key, BING_SEO_SITE: property } = process.env;
-  if (!key || !property) return { state: "unconfigured", ...window, notes };
+  if (!key || !property) return { state: "unconfigured", ...window, missing: missingSettings(["BING_SEO_SITE", "BING_SEO_API_KEY"]), notes };
   try {
     async function read<T>(operation: string) {
       const url = new URL(`https://ssl.bing.com/webmaster/api.svc/json/${operation}`);

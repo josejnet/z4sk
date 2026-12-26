@@ -1,9 +1,11 @@
 import { TopNav } from "../components/Brand";
 import { currentPublicLocale, publicCopy } from "../lib/public-seo";
-import { guideLabels, localizedPath, type PublicLocale } from "../lib/public-routes";
+import { availableLocales, guideLabels, guidePaths, localizedPath, type GuidePath, type PublicLocale } from "../lib/public-routes";
+import { guideDetails, questionGuide } from "./guide-details";
 
 const index = "/guides";
-const article = "/guides/private-whatsapp-questionnaire";
+const howTo = "/guides/private-whatsapp-questionnaire";
+const questions = "/guides/questions-for-whatsapp";
 type GuideText = {
   home: string; create: string; safety: string; how: string;
   steps: string[]; example: string; questions: string[]; consent: string;
@@ -155,32 +157,65 @@ const text: Record<PublicLocale, GuideText> = {
   },
 };
 
-export async function GuidePage({ detail = false }: { detail?: boolean }) {
+function HowTo({ locale }: { locale: PublicLocale }) {
+  const copy = text[locale];
+  const details = guideDetails[locale];
+  return <>
+    <h2>{copy.how}</h2>
+    <ol>{copy.steps.map((step) => <li key={step}>{step}</li>)}</ol>
+    <h2>{details.settings}</h2>
+    <ul>{details.options.map((option) => <li key={option}>{option}</li>)}</ul>
+    <h2>{copy.example}</h2>
+    <ul>{copy.questions.map((question) => <li key={question}>{question}</li>)}</ul>
+    {availableLocales(questions).includes(locale) && <p><a href={localizedPath(questions, locale)}>{publicCopy(questions, locale)[0]}</a></p>}
+    <p>{copy.consent}</p>
+    <h2>{details.faq}</h2>
+    {details.answers.map(([question, answer]) => <section key={question}>
+      <h3>{question}</h3>
+      <p>{answer}</p>
+    </section>)}
+  </>;
+}
+
+function Questions({ locale }: { locale: PublicLocale }) {
+  const guide = questionGuide[locale === "es" ? "es" : "en"];
+  return <>
+    {guide.groups.map((group) => <section key={group.title}>
+      <h2>{group.title}</h2>
+      <p>{group.intro}</p>
+      <ul>{group.questions.map((question) => <li key={question}>{question}</li>)}</ul>
+    </section>)}
+    <h2>{guide.tipsTitle}</h2>
+    <ul>{guide.tips.map((tip) => <li key={tip}>{tip}</li>)}</ul>
+    <p>{text[locale].consent}</p>
+    <p><a href={localizedPath(howTo, locale)}>{guide.how}</a></p>
+  </>;
+}
+
+export async function GuidePage({ path }: { path?: GuidePath }) {
   const requested = await currentPublicLocale();
   const locale = requested === "machine" ? "en" : requested;
   const copy = text[locale];
-  const [title, description] = publicCopy(detail ? article : index, locale);
-  const [articleTitle, articleDescription] = publicCopy(article, locale);
-  return <main className="legal-page">
+  const [title, description] = publicCopy(path ?? index, locale);
+  return <main className="legal-page guide-page">
     <TopNav minimal />
     <article>
       <nav aria-label={guideLabels[locale]}>
         <a href={localizedPath("/", locale)}>{copy.home}</a>
-        {detail && <a href={localizedPath(index, locale)}>{guideLabels[locale]}</a>}
+        {path && <a href={localizedPath(index, locale)}>{guideLabels[locale]}</a>}
       </nav>
       <h1>{title}</h1>
       <p>{description}</p>
-      {detail ? <>
-        <h2>{copy.how}</h2>
-        <ol>{copy.steps.map((step) => <li key={step}>{step}</li>)}</ol>
-        <h2>{copy.example}</h2>
-        <ul>{copy.questions.map((question) => <li key={question}>{question}</li>)}</ul>
-        <p>{copy.consent}</p>
-        <p><a href={localizedPath("/safety", locale)}>{copy.safety}</a></p>
-      </> : <section>
-        <h2><a href={localizedPath(article, locale)}>{articleTitle}</a></h2>
-        <p>{articleDescription}</p>
-      </section>}
+      {path === howTo && <HowTo locale={locale} />}
+      {path === questions && <Questions locale={locale} />}
+      {path && <p><a href={localizedPath("/safety", locale)}>{copy.safety}</a></p>}
+      {!path && guidePaths.filter((guide) => availableLocales(guide).includes(locale)).map((guide) => {
+        const [guideTitle, guideDescription] = publicCopy(guide, locale);
+        return <section key={guide}>
+          <h2><a href={localizedPath(guide, locale)}>{guideTitle}</a></h2>
+          <p>{guideDescription}</p>
+        </section>;
+      })}
       <p><a href={`${localizedPath("/", locale)}?create=1`}>{copy.create}</a></p>
     </article>
   </main>;

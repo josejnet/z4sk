@@ -4,5 +4,5 @@ import { publicMetadata } from "../../lib/public-seo";
 export const generateMetadata = () => publicMetadata("/guides/private-whatsapp-questionnaire");
 
 export default function PrivateWhatsappQuestionnaire() {
-  return <GuidePage detail />;
+  return <GuidePage path="/guides/private-whatsapp-questionnaire" />;
 }

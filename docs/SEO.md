@@ -59,3 +59,13 @@ La versión de producción preparada usa Next.js 16.5.3, que incorpora las corre
 - El sitemap incluye `lastmod`. Las fechas están en `publicLastModified` y se cambian a mano cuando cambia el contenido de la página.
 - Se añaden los datos estructurados `WebApplication` en la portada y `Article` en la guía.
 - Search Console: los avisos de redirección, página alternativa y duplicada corresponden a variantes `http`, `www` y `?lang=en`, que ya responden 308. No requieren cambios. Las 19 URLs «rastreadas, sin indexar» son en su mayoría guías y páginas legales breves o traducidas.
+- La guía principal añade ajustes y preguntas frecuentes en los doce idiomas. Los datos proceden de `Builder.tsx` y `docs/PRODUCT.md`.
+- Nueva guía `/guides/questions-for-whatsapp`, solo en inglés y español. El sitemap pasa de 73 a 75 URLs.
+- Founder → SEO consulta los informes al abrir la pestaña e indica qué variables faltan.
+
+### Conectar Google Search Console
+
+1. En Google Cloud, habilitar **Google Search Console API** y configurar la pantalla de consentimiento. Si queda en «Testing», el refresh token caduca a los siete días; hay que pasarla a «In production».
+2. Crear un cliente OAuth de tipo **App de escritorio** y descargar su JSON fuera del repositorio.
+3. Ejecutar `node scripts/google-seo-connect.mjs "<ruta del JSON>"` y autorizar la cuenta con acceso a z4sk.xyz. El script guarda las tres credenciales en Vercel sin mostrarlas.
+4. Volver a desplegar.

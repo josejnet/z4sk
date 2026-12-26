@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { LOCALES } from "../lib/i18n";
 import type { ReportFilters, SearchReport, SeoReport, SeoRow } from "../lib/seo-report-types";
 import "./seo.css";
@@ -26,7 +26,7 @@ function Provider({ name, report }: { name: string; report: SearchReport }) {
   return <section className="seo-provider">
     <h2>{name}</h2>
     <p>{report.start} a {report.end}</p>
-    {report.state === "unconfigured" && <p>Conexión pendiente de configuración.</p>}
+    {report.state === "unconfigured" && <p role="status">Conexión pendiente de configuración. Faltan en el servidor: {report.missing?.join(", ")}.</p>}
     {report.state === "error" && <p>Datos no disponibles. Revisa la propiedad, los permisos y las credenciales.</p>}
     {report.state === "ready" && <>
       <p>Consultado el {new Date(report.updatedAt!).toLocaleString("es-ES")}. Último día con datos {report.latestDay ?? "sin datos"}.</p>
@@ -43,21 +43,41 @@ function Provider({ name, report }: { name: string; report: SearchReport }) {
   </section>;
 }
 
+const initialFilters: ReportFilters = { days: 28, locale: "", country: "" };
+
+async function fetchReport(filters: ReportFilters, founderKey: string, signal?: AbortSignal) {
+  const params = new URLSearchParams({ days: String(filters.days), locale: filters.locale, country: filters.country });
+  const response = await fetch(`/api/founder/seo?${params}`, { cache: "no-store", signal, headers: { authorization: `Bearer ${founderKey}` } });
+  if (!response.ok) throw new Error("No se pudo consultar el informe SEO.");
+  return await response.json() as SeoReport;
+}
+
 export function SeoPanel({ founderKey }: { founderKey: string }) {
-  const [filters, setFilters] = useState<ReportFilters>({ days: 28, locale: "", country: "" });
+  const [filters, setFilters] = useState<ReportFilters>(initialFilters);
   const [data, setData] = useState<SeoReport>();
   const [submitted, setSubmitted] = useState<ReportFilters>();
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchReport(initialFilters, founderKey, controller.signal).then((report) => {
+      setData(report);
+      setSubmitted(initialFilters);
+      setLoading(false);
+    }).catch((error) => {
+      if (controller.signal.aborted) return;
+      setError(error instanceof Error ? error.message : "Informe no disponible.");
+      setLoading(false);
+    });
+    return () => controller.abort();
+  }, [founderKey]);
 
   async function load() {
     setLoading(true);
     setError("");
     try {
-      const params = new URLSearchParams({ days: String(filters.days), locale: filters.locale, country: filters.country });
-      const response = await fetch(`/api/founder/seo?${params}`, { cache: "no-store", headers: { authorization: `Bearer ${founderKey}` } });
-      if (!response.ok) throw new Error("No se pudo consultar el informe SEO.");
-      setData(await response.json() as SeoReport);
+      setData(await fetchReport(filters, founderKey));
       setSubmitted(filters);
     } catch (error) {
       setError(error instanceof Error ? error.message : "Informe no disponible.");

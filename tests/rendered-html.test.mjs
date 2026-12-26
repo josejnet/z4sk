@@ -71,7 +71,7 @@ test("publishes reciprocal search metadata and HTML for every indexable translat
   assert.equal(sitemap.status, 200);
   const xml = await sitemap.text();
   const urls = Array.from(xml.matchAll(/<loc>(.*?)<\/loc>/g), (match) => ({ canonical: match[1], url: new URL(match[1]) }));
-  assert.equal(urls.length, 73);
+  assert.equal(urls.length, 75);
   assert.equal(new Set(urls.map(({ canonical }) => canonical)).size, urls.length);
   assert.equal(xml.match(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g)?.length, urls.length);
   assert.doesNotMatch(xml, /\/founder|\/promo|\?lang=|\/api\//);
@@ -118,6 +118,11 @@ test("publishes reciprocal search metadata and HTML for every indexable translat
   assert.match(records.get(`${origin}/fr`).html, /Certaines questions sont trop osées/);
   assert.match(records.get(`${origin}/es/guides`).html, /href="\/es\/guides\/private-whatsapp-questionnaire"/);
   assert.match(records.get(`${origin}/es/guides/private-whatsapp-questionnaire`).html, /¿Qué te apetece más: unas tapas/);
+  assert.match(records.get(`${origin}/es/guides/private-whatsapp-questionnaire`).html, /¿Z4SK puede leer las respuestas\?/);
+  assert.match(records.get(`${origin}/es/guides`).html, /href="\/es\/guides\/questions-for-whatsapp"/);
+  assert.doesNotMatch(records.get(`${origin}/fr/guides`).html, /questions-for-whatsapp/);
+  assert.match(records.get(`${origin}/es/guides/questions-for-whatsapp`).html, /Preguntas para parejas/);
+  assert.match(records.get(`${origin}/guides/questions-for-whatsapp`).html, /"@type":"Article"/);
   assert.match(records.get(`${origin}/ja/guides/private-whatsapp-questionnaire`).html, /週末の予定を決めるための質問例/);
 });
 
@@ -141,6 +146,7 @@ test("normalizes legacy language URLs and keeps utility and SEO data out of sear
   }
   assert.equal((await render("/es/invalid-seo-url")).status, 404);
   assert.equal((await render("/fr/audit")).status, 404);
+  assert.equal((await render("/fr/guides/questions-for-whatsapp")).status, 404);
   for (const path of ["/founder", "/?lang=machine"]) {
     const response = await render(path);
     assert.equal(response.status, 200);

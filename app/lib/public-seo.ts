@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { LEGAL_COPY } from "./legal-copy";
-import { alternateUrls, availableLocales, isPublicLocale, languageTag, openGraphLocale, publicLastModified, publicUrl, type PublicLocale, type PublicPath } from "./public-routes";
+import { alternateUrls, availableLocales, guidePaths, isPublicLocale, languageTag, openGraphLocale, publicLastModified, publicUrl, type GuidePath, type PublicLocale, type PublicPath } from "./public-routes";
 import { site } from "./site";
 
 const homeCopy: Record<PublicLocale, [string, string]> = {
@@ -104,6 +104,16 @@ const guideCopy = {
   },
 } as const;
 
+const questionGuideCopy = {
+  en: ["Questions to ask on WhatsApp: 24 ideas", "Questions to get to know someone, for friends, for couples and for making plans, with tips for getting better answers."],
+  es: ["Preguntas para hacer por WhatsApp: 24 ideas", "Preguntas para conocer a alguien, para amigos, para parejas y para organizar planes, con consejos para conseguir mejores respuestas."],
+} as const;
+
+const articlePublished: Record<GuidePath, string> = {
+  "/guides/private-whatsapp-questionnaire": "2026-12-21",
+  "/guides/questions-for-whatsapp": "2026-12-26",
+};
+
 export async function currentPublicLocale() {
   const locale = (await headers()).get("x-z4sk-public-locale");
   return locale === "machine" || (locale && isPublicLocale(locale)) ? locale : "en";
@@ -111,6 +121,7 @@ export async function currentPublicLocale() {
 
 export function publicCopy(path: PublicPath, locale: PublicLocale): readonly [string, string] {
   if (path === "/") return homeCopy[locale];
+  if (path === "/guides/questions-for-whatsapp") return questionGuideCopy[locale === "es" ? "es" : "en"];
   if (path.startsWith("/guides")) return guideCopy[locale][path === "/guides" ? "index" : "detail"];
   if (locale === "en" || path === "/audit") return english[path]!;
   const kind = path === "/privacy" ? "privacy" : path === "/terms" ? "terms" : "safety";
@@ -151,14 +162,15 @@ export function publicGraph(path: PublicPath, locale: PublicLocale) {
     { "@type": "WebSite", "@id": website, name: site.name, url: home, publisher: { "@id": organization }, inLanguage: publicLocalesForSchema },
     { "@type": "WebApplication", "@id": `${home}#app`, name: site.name, url: url(path), description, applicationCategory: "CommunicationApplication", operatingSystem: "Any", browserRequirements: "Requires JavaScript", inLanguage: languageTag(locale), publisher: { "@id": organization } },
   ];
+  const guide = guidePaths.find((item) => item === path);
   const trail: PublicPath[] = path.startsWith("/guides/") ? ["/", "/guides", path] : ["/", path];
   return [
     { "@type": "WebPage", name, description, url: url(path), inLanguage: languageTag(locale), isPartOf: { "@id": website } },
     { "@type": "BreadcrumbList", itemListElement: trail.map((target, index) => ({ "@type": "ListItem", position: index + 1, name: target === "/" ? site.name : publicCopy(target, locale)[0], item: url(target) })) },
-    ...(path === "/guides/private-whatsapp-questionnaire" ? [{
+    ...(guide ? [{
       "@type": "Article", headline: name, description, mainEntityOfPage: url(path), inLanguage: languageTag(locale),
       image: new URL(locale === "en" ? site.socialImage.url : `/og-${locale}.jpg`, site.url).href,
-      datePublished: "2026-12-21", dateModified: publicLastModified[path],
+      datePublished: articlePublished[guide], dateModified: publicLastModified[guide],
       author: { "@type": "Organization", "@id": organization, name: site.name, url: home },
       publisher: { "@type": "Organization", "@id": organization, name: site.name, url: home },
     }] : []),

@@ -2,7 +2,9 @@ import { site } from "./site";
 
 export const publicLocales = ["en", "es", "it", "fr", "de", "nl", "eo", "pt", "zh", "hi", "ja", "tr"] as const;
 export type PublicLocale = typeof publicLocales[number];
-export const publicPaths = ["/", "/privacy", "/terms", "/safety", "/audit", "/guides", "/guides/private-whatsapp-questionnaire"] as const;
+export const guidePaths = ["/guides/private-whatsapp-questionnaire", "/guides/questions-for-whatsapp"] as const;
+export type GuidePath = typeof guidePaths[number];
+export const publicPaths = ["/", "/privacy", "/terms", "/safety", "/audit", "/guides", ...guidePaths] as const;
 export type PublicPath = typeof publicPaths[number];
 
 export function isPublicLocale(value: string): value is PublicLocale {
@@ -15,6 +17,7 @@ export function isPublicPath(value: string): value is PublicPath {
 
 export function availableLocales(path: PublicPath): readonly PublicLocale[] {
   if (path === "/audit") return ["en"];
+  if (path === "/guides/questions-for-whatsapp") return ["en", "es"];
   return publicLocales;
 }
 
@@ -49,8 +52,9 @@ export const publicLastModified: Record<PublicPath, string> = {
   "/terms": "2026-12-26",
   "/safety": "2026-12-26",
   "/audit": "2026-12-21",
-  "/guides": "2026-12-21",
+  "/guides": "2026-12-26",
   "/guides/private-whatsapp-questionnaire": "2026-12-26",
+  "/guides/questions-for-whatsapp": "2026-12-26",
 };
 
 export function publicUrl(path: PublicPath, locale: PublicLocale) {

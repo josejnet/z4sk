@@ -18,6 +18,7 @@ export type SearchReport = {
   countries?: string[];
   property?: boolean;
   sitemap?: boolean;
+  missing?: string[];
   notes: string[];
 };
 export type SeoReport = { google: SearchReport; bing: SearchReport };
